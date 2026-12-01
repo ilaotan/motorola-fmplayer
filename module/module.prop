@@ -1,0 +1,6 @@
+id=moto_fmplayer_systemizer
+name=Moto FM Radio 系统化
+version=v1.2.1
+versionCode=10201
+author=motorola-fmplayer
+description=把 Motorola FM Radio 装进 /system/priv-app 拿到特权权限；首次开机自动以“系统应用更新”方式装到 /data/app（仅主用户）让应用能读到自己的代码。卸载模块会自动清理。

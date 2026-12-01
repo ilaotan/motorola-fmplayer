@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 播放器启动时会做 hasSystemFeature("com.motorola.software.fmradioservice")
+     判断，国行 ROM 删掉播放器时常把这个特性声明一起删掉 -->
+<permissions>
+    <feature name="com.motorola.software.fmradioservice"/>
+</permissions>

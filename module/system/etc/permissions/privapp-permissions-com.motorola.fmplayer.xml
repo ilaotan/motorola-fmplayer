@@ -1,0 +1,15 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- 特权权限白名单：Android 9+ 在 ro.control_privapp_permissions=enforce 下
+     不写这里，priv-app 里的应用也拿不到 signature|privileged 权限 -->
+<permissions>
+    <privapp-permissions package="com.motorola.fmplayer">
+        <!-- 录制 FM 音频（signature|privileged） -->
+        <permission name="android.permission.CAPTURE_AUDIO_OUTPUT"/>
+        <!-- 绑定 Motorola FM 硬件服务层所需（com.motorola.android.fmradio 声明的签名权限，
+             摩托自己的播放器也是靠 priv-app 身份拿到它的） -->
+        <permission name="com.motorola.android.permission.USEFMRADIO"/>
+        <!-- Moto 私有权限，缺失会被打回，列上无副作用 -->
+        <permission name="com.motorola.permission.ACCESS_CHECKIN"/>
+        <permission name="com.motorola.mod.permission.MOD_ACCESS_INFO"/>
+    </privapp-permissions>
+</permissions>
