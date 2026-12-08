@@ -15,6 +15,8 @@
 ##########################################################################
 
 META_MODULE_ID=moto_fmplayer_systemizer
+# 配置版本：本模块升级需要改写元模块配置时递增，post-fs-data 会据此重新写入
+META_CONFIG_VER=2
 
 # 检测当前活动的元模块，输出 "元模块ID|目录"
 meta_detect() {
@@ -51,8 +53,10 @@ meta_apply() {
   case "$META_ID" in
     hybrid_mount)
       BIN="$META_DIR/hybrid-mount"
-      # 本模块用 magic 后端（与 mmrs 行为一致）；disable_umount 让应用能读到挂载
-      JSON="{\"disable_umount\":true,\"rules\":{\"$META_MODULE_ID\":{\"default_mode\":\"magic\"}}}"
+      # 用 overlay 而不是 magic：magic 是逐文件 bind mount，会在 mountinfo 里留下
+      # 非连续的挂载 ID / peer-group，容易被“挂载间隙”类检测命中。
+      # disable_umount 让应用能读到挂载，同时避免 KernelSU 卸载造成 ID 空洞。
+      JSON="{\"disable_umount\":true,\"rules\":{\"$META_MODULE_ID\":{\"default_mode\":\"overlay\"}}}"
       ;;
     magic_mount_rs)
       BIN="$META_DIR/meta-mm"

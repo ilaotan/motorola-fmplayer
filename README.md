@@ -41,20 +41,20 @@ E torola.fmplayer: Failed to open APK '/system/priv-app/FMPlayer/FMPlayer.apk': 
 
 ## 二、元模块挂载方案
 
-两个元模块都扫描常规模块的 `system/` 并合并到系统视图（tmpfs / bind mount，**不改写系统分区**）。
-区别只在于“是否向 KernelSU 注册需要卸载的挂载点”：
+两个元模块都扫描常规模块的 `system/` 并合并到系统视图，**不改写系统分区**。
+区别是：`magic_mount_rs` 只有逐文件 bind mount；`hybrid_mount` 可选 overlay / magic / VFS。
 
-| 元模块 | 插件 ID | 让应用可见所需配置 | 说明 |
+| 元模块 | 插件 ID | 本模块写入的挂载配置 | 说明 |
 | --- | --- | --- | --- |
-| magic_mount_rs | `magic_mount_rs` | `umount = false` | 默认即 false；本模块会确保该值 |
-| hybrid_mount | `hybrid_mount` | `disable_umount = true` | 默认会向 KernelSU 注册卸载，需关闭 |
+| magic_mount_rs | `magic_mount_rs` | `umount = false` | 只有 bind mount；可能被“挂载间隙”类检测命中 |
+| hybrid_mount | `hybrid_mount` | `disable_umount = true`，本模块 `default_mode = overlay` | overlay 不逐文件 bind，更不容易留下挂载 ID 空洞 |
 
 模块的 `meta-config.sh` 会自动检测当前活动的元模块（`/data/adb/metamodule`，回退到
 `/data/adb/modules/{hybrid_mount,magic_mount_rs}`）并调用其官方 CLI 写入配置：
 
 ```sh
-# hybrid_mount：本模块用 magic 后端 + 关闭卸载注册
-hybrid-mount save-config --payload <hex({"disable_umount":true,"rules":{"moto_fmplayer_systemizer":{"default_mode":"magic"}}})>
+# hybrid_mount：overlay 后端 + 关闭卸载注册
+hybrid-mount save-config --payload <hex({"disable_umount":true,"rules":{"moto_fmplayer_systemizer":{"default_mode":"overlay"}}})>
 
 # magic_mount_rs：确保不向应用卸载挂载
 meta-mm save-config --payload <hex({"umount":false})>
@@ -66,7 +66,8 @@ meta-mm save-config --payload <hex({"umount":false})>
 - **开机兜底**：`post-fs-data.sh` 在元模块 `metamount.sh` 之前检查一次（先装模块、后装元模块也能自动补上）；
 - **手动**：模块列表的“动作”按钮执行 `action.sh` 重新写入。
 
-配置写入成功后会留下 `.metamodule_configured` 标记，之后不再覆盖你对元模块配置的修改。
+配置写入成功后会留下 `.metamodule_configured` 标记（内容是“元模块 ID:配置版本”）。同一元模块、
+同一配置版本不会重复写入；本模块升级并提升配置版本时会自动重新写入一次。
 
 > 两个元模块的可见性开关都是**全局**的：开启后，该元模块下所有模块的挂载都会对应用可见。
 > 如果你更希望保持全局隐藏，可改用 KernelSU 的应用配置文件：仅对 `com.motorola.fmplayer`
@@ -75,6 +76,15 @@ meta-mm save-config --payload <hex({"umount":false})>
 > hybrid_mount 也支持逐路径 VFS 注入（不是真实挂载，天然不受 `kernel_umount` 影响）。
 > 若设备内核有可用的 VFS provider，可把规则改成 `"default_mode": "vfs"` 获得更精细的可见性；
 > 本模块默认不启用，因为预编译 VFS 内核模块只覆盖部分 GKI 内核。
+
+### 关于“挂载间隙”检测
+
+`magic` 后端是逐文件 bind mount，会在 `mountinfo` 里留下非连续的挂载 ID / peer-group，
+春秋检测器等工具的“挂载间隙”项会命中。本模块在 `hybrid_mount` 下默认改用 **overlay**
+后端，并保持 `disable_umount = true`（既不逐文件 bind，也不让 KernelSU 卸载出空洞）。
+
+`magic_mount_rs` 只有 bind mount，没有 overlay/VFS 后端；如果必须过这项检测，请换用
+`hybrid_mount`（或支持 VFS 的内核 + `default_mode = "vfs"`）。
 
 ---
 
@@ -99,7 +109,7 @@ meta-mm save-config --payload <hex({"umount":false})>
 2. 安装本模块：
 
 ```bash
-./build.sh      # 产物 dist/moto-fmplayer-systemizer-v2.0.0.zip
+./build.sh      # 产物 dist/moto-fmplayer-systemizer-v2.0.1.zip
 ```
 
 3. 在 KernelSU / APatch 里刷入 zip，重启。
@@ -122,6 +132,7 @@ adb push tools/diag.sh /data/local/tmp/ && adb shell su -c "sh /data/local/tmp/d
 | 提示“FM 服务不可用” | `pm path com.motorola.android.fmradio` 为空，缺服务层 |
 | 能搜台但没声音 | 插耳机（当天线）；确认 `CAPTURE_AUDIO_OUTPUT` granted |
 | 桌面没图标 | `pm enable com.motorola.fmplayer` |
+| 春秋检测器报“挂载间隙” | 当前元模块是 `magic_mount_rs`，或 `hybrid_mount` 被手动改回 `magic`；换 `hybrid_mount` 并点一次模块“动作”按钮（会写成 `default_mode=overlay`），重启 |
 
 ---
 

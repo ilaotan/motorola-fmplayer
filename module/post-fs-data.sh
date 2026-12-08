@@ -14,9 +14,10 @@ MARKER="$MODDIR/.metamodule_configured"
 
 META_INFO=$(meta_detect) || exit 0
 META_ID=${META_INFO%%|*}
+MARKER_VALUE="$META_ID:$META_CONFIG_VER"
 
-[ -f "$MARKER" ] && [ "$(cat "$MARKER" 2>/dev/null)" = "$META_ID" ] && exit 0
+[ -f "$MARKER" ] && [ "$(cat "$MARKER" 2>/dev/null)" = "$MARKER_VALUE" ] && exit 0
 
 if meta_apply; then
-  echo "$META_ID" > "$MARKER"
+  echo "$MARKER_VALUE" > "$MARKER"
 fi

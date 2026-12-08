@@ -73,7 +73,7 @@ META_LOG=$(meta_apply 2>&1)
 META_RC=$?
 if [ "$META_RC" -eq 0 ]; then
   META_INFO=$(meta_detect)
-  echo "${META_INFO%%|*}" > "$MODPATH/.metamodule_configured"
+  echo "${META_INFO%%|*}:$META_CONFIG_VER" > "$MODPATH/.metamodule_configured"
   ui_print "- 已写入元模块挂载配置（${META_INFO%%|*}）"
 else
   ui_print "$META_LOG"
