@@ -16,6 +16,8 @@ command -v zip >/dev/null 2>&1 || { echo "需要 zip 命令"; exit 1; }
 for f in $(find module -type f \( -name '*.sh' -o -name '*.prop' -o -name '*.xml' \)); do
   tr -d '\r' < "$f" > "$f.tmp" && mv "$f.tmp" "$f"
 done
+# 换行转换会新建文件，恢复脚本可执行位
+chmod 0755 module/*.sh 2>/dev/null
 
 ( cd module && zip -r9 -X "../${OUT}" . -x '.*' -x '*/.*' ) >/dev/null
 

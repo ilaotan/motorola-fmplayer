@@ -8,7 +8,7 @@ FEATURE=com.motorola.software.fmradioservice
 
 echo "======== 1. 播放器是否来自系统分区 ========"
 pm path $APP_PKG 2>/dev/null
-dumpsys package $APP_PKG 2>/dev/null | grep -E "codePath=|versionCode=|enabled=" | head -n 6
+dumpsys package $APP_PKG 2>/dev/null | grep -E "codePath=|versionCode=|flags=\[|enabled=" | head -n 6
 
 echo
 echo "======== 2. 特权权限是否真的授予 ========"
@@ -19,26 +19,45 @@ echo "======== 3. 运行时权限 ========"
 dumpsys package $APP_PKG 2>/dev/null | grep -E "RECORD_AUDIO|READ_PHONE_STATE|POST_NOTIFICATIONS|READ_MEDIA_AUDIO" | head -n 12
 
 echo
-echo "======== 4. FM 服务层（关键） ========"
+echo "======== 4. 元模块（挂载提供者） ========"
+if [ -e /data/adb/metamodule ]; then
+  echo "活动元模块: $(readlink /data/adb/metamodule 2>/dev/null || echo /data/adb/metamodule)"
+  for p in /data/adb/metamodule/module.prop /data/adb/modules/hybrid_mount/module.prop /data/adb/modules/magic_mount_rs/module.prop; do
+    [ -f "$p" ] && grep -E '^(id|name|version)=' "$p"
+  done
+  if [ -x /data/adb/modules/hybrid_mount/hybrid-mount ]; then
+    echo "--- hybrid_mount 配置 ---"
+    /data/adb/modules/hybrid_mount/hybrid-mount show-config 2>/dev/null
+  fi
+  if [ -x /data/adb/modules/magic_mount_rs/meta-mm ]; then
+    echo "--- magic_mount_rs 配置 ---"
+    /data/adb/modules/magic_mount_rs/meta-mm show-config 2>/dev/null
+  fi
+else
+  echo "没有 /data/adb/metamodule：当前没有元模块，/system 内容不会被挂载"
+fi
+
+echo
+echo "======== 5. FM 服务层（关键） ========"
 pm path $SVC_PKG 2>/dev/null || echo "缺失: $SVC_PKG —— 放播放器也没用，必然会提示服务不可用"
 dumpsys package $SVC_PKG 2>/dev/null | grep -E "codePath=|versionCode=|enabled=" | head -n 6
 
 echo
-echo "======== 5. 系统特性 ========"
-pm list features 2>/dev/null | grep -i fm || echo "没有 fm 相关特性（模块应已补上 com.motorola.software.fmradioservice）"
+echo "======== 6. 系统特性 ========"
+pm list features 2>/dev/null | grep -i fm || echo "没有 fm 相关特性（模块应已补上 $FEATURE）"
 
 echo
-echo "======== 6. Moto 共享库 ========"
+echo "======== 7. Moto 共享库 ========"
 ls -l /system/framework/motosignature.jar 2>/dev/null || echo "缺少 motosignature.jar：清单里 required=true，会扫描失败"
 
 echo
-echo "======== 7. FM 设备节点 ========"
+echo "======== 8. FM 设备节点 ========"
 ls -l /dev/radio* /dev/fm* /dev/fmradio* 2>/dev/null || echo "没有 FM 设备节点"
 
 echo
-echo "======== 8. 最近的 SELinux 拒绝 ========"
+echo "======== 9. 最近的 SELinux 拒绝 ========"
 dmesg 2>/dev/null | grep -i "avc:.*denied" | tail -n 10
 
 echo
-echo "======== 9. 相关 logcat ========"
+echo "======== 10. 相关 logcat ========"
 logcat -d -t 300 2>/dev/null | grep -iE "fmplayer|fmradio|FMRadioService" | tail -n 30
