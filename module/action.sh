@@ -4,11 +4,11 @@
 MODDIR=${0%/*}
 . "$MODDIR/meta-config.sh"
 
-echo "重新写入元模块挂载配置..."
+echo "重新写入 hybrid_mount 挂载配置..."
 if meta_apply; then
-  echo "$META_ID:$META_CONFIG_VER" > "$MODDIR/.metamodule_configured"
+  echo "$META_CONFIG_VER" > "$MODDIR/.metamodule_configured"
   echo "完成，重启后生效。"
 else
-  echo "失败：请确认已安装 magic_mount_rs 或 hybrid_mount 元模块。"
+  echo "失败：请确认已安装并启用 hybrid_mount 元模块。"
   exit 1
 fi

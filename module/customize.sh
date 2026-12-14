@@ -2,8 +2,7 @@
 ##########################################################################
 # KernelSU / APatch 安装脚本（元模块兼容版）
 #
-# 本模块只提供 /system 内容，挂载完全交给元模块：
-#   - magic_mount_rs / hybrid_mount
+# 本模块只提供 /system 内容，挂载完全交给 hybrid_mount 元模块。
 # 不再直接 bind mount 单个文件，也不再往 /data/app 安装一份 APK。
 ##########################################################################
 
@@ -12,7 +11,7 @@ FMSVC_PKG=com.motorola.android.fmradio
 FM_FEATURE=com.motorola.software.fmradioservice
 
 VER=$(grep '^version=' "$MODPATH/module.prop" 2>/dev/null | cut -d= -f2)
-ui_print "- Moto FM Radio 系统化模块（元模块版）${VER:-v2.0.0}"
+ui_print "- Moto FM Radio 系统化模块（hybrid_mount 版）${VER:-v2.0.2}"
 
 # ---------- 文件权限 ----------
 if command -v set_perm_recursive >/dev/null 2>&1; then
@@ -72,12 +71,11 @@ ui_print "--- 元模块挂载 ---"
 META_LOG=$(meta_apply 2>&1)
 META_RC=$?
 if [ "$META_RC" -eq 0 ]; then
-  META_INFO=$(meta_detect)
-  echo "${META_INFO%%|*}:$META_CONFIG_VER" > "$MODPATH/.metamodule_configured"
-  ui_print "- 已写入元模块挂载配置（${META_INFO%%|*}）"
+  echo "$META_CONFIG_VER" > "$MODPATH/.metamodule_configured"
+  ui_print "- 已写入 hybrid_mount 挂载配置"
 else
   ui_print "$META_LOG"
-  ui_print "! 当前没有可配置的元模块；安装/切换元模块后重启会自动重试"
+  ui_print "! 当前没有可配置的 hybrid_mount；安装/启用后重启会自动重试"
 fi
 
 ui_print " "

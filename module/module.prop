@@ -1,6 +1,6 @@
 id=moto_fmplayer_systemizer
-name=Moto FM Radio 系统化（元模块版）
-version=v2.0.1
-versionCode=20001
+name=Moto FM Radio 系统化（hybrid_mount 版）
+version=v2.0.2
+versionCode=20002
 author=motorola-fmplayer
-description=纯 /system 内容模块：把 Motorola FM Radio 放入 /system/priv-app 并补齐特权权限白名单、系统特性与默认运行时权限。挂载交由 magic_mount_rs / hybrid_mount 等元模块完成，不再直接绑定文件或往 /data/app 安装副本。
+description=纯 /system 内容模块：把 Motorola FM Radio 放入 /system/priv-app 并补齐特权权限白名单、系统特性与默认运行时权限。挂载交由 hybrid_mount 元模块完成，不再直接绑定文件或往 /data/app 安装副本。

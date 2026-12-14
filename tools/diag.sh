@@ -22,16 +22,12 @@ echo
 echo "======== 4. 元模块（挂载提供者） ========"
 if [ -e /data/adb/metamodule ]; then
   echo "活动元模块: $(readlink /data/adb/metamodule 2>/dev/null || echo /data/adb/metamodule)"
-  for p in /data/adb/metamodule/module.prop /data/adb/modules/hybrid_mount/module.prop /data/adb/modules/magic_mount_rs/module.prop; do
+  for p in /data/adb/metamodule/module.prop /data/adb/modules/hybrid_mount/module.prop; do
     [ -f "$p" ] && grep -E '^(id|name|version)=' "$p"
   done
   if [ -x /data/adb/modules/hybrid_mount/hybrid-mount ]; then
     echo "--- hybrid_mount 配置 ---"
     /data/adb/modules/hybrid_mount/hybrid-mount show-config 2>/dev/null
-  fi
-  if [ -x /data/adb/modules/magic_mount_rs/meta-mm ]; then
-    echo "--- magic_mount_rs 配置 ---"
-    /data/adb/modules/magic_mount_rs/meta-mm show-config 2>/dev/null
   fi
 else
   echo "没有 /data/adb/metamodule：当前没有元模块，/system 内容不会被挂载"
