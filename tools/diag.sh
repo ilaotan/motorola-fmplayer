@@ -6,8 +6,22 @@ APP_PKG=com.motorola.fmplayer
 SVC_PKG=com.motorola.android.fmradio
 FEATURE=com.motorola.software.fmradioservice
 
-echo "======== 1. 播放器是否来自系统分区 ========"
-pm path $APP_PKG 2>/dev/null
+echo "======== 1. 播放器安装位置 / priv-app ========"
+APP_PATH=$(pm path $APP_PKG 2>/dev/null | head -n 1 | cut -d: -f2)
+echo "${APP_PATH:-未安装}"
+case "$APP_PATH" in
+  */priv-app/*) echo "priv-app: 是" ;;
+  /data/app/*)
+    echo "priv-app: 否（可能是系统应用的更新包）"
+    if dumpsys package $APP_PKG 2>/dev/null | grep -q 'UPDATED_SYSTEM_APP'; then
+      echo "UPDATED_SYSTEM_APP: 是（继承 priv-app 权限）"
+    else
+      echo "UPDATED_SYSTEM_APP: 否（可重新安装一次 APK 生成更新）"
+    fi
+    ;;
+  "") ;;
+  *) echo "! priv-app: 否（白名单不会授予 signature|privileged 权限）" ;;
+esac
 dumpsys package $APP_PKG 2>/dev/null | grep -E "codePath=|versionCode=|flags=\[|enabled=" | head -n 6
 
 echo
@@ -22,12 +36,12 @@ echo
 echo "======== 4. 元模块（挂载提供者） ========"
 if [ -e /data/adb/metamodule ]; then
   echo "活动元模块: $(readlink /data/adb/metamodule 2>/dev/null || echo /data/adb/metamodule)"
-  for p in /data/adb/metamodule/module.prop /data/adb/modules/hybrid_mount/module.prop; do
-    [ -f "$p" ] && grep -E '^(id|name|version)=' "$p"
-  done
-  if [ -x /data/adb/modules/hybrid_mount/hybrid-mount ]; then
+  grep -E '^(id|name|version)=' /data/adb/metamodule/module.prop 2>/dev/null
+  HM_BIN=/data/adb/metamodule/hybrid-mount
+  [ -x "$HM_BIN" ] || HM_BIN=/data/adb/modules/hybrid_mount/hybrid-mount
+  if [ -x "$HM_BIN" ]; then
     echo "--- hybrid_mount 配置 ---"
-    /data/adb/modules/hybrid_mount/hybrid-mount show-config 2>/dev/null
+    "$HM_BIN" show-config 2>/dev/null
   fi
 else
   echo "没有 /data/adb/metamodule：当前没有元模块，/system 内容不会被挂载"
